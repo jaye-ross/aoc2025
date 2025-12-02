@@ -26,24 +26,20 @@ def part_2(instructions):
 
     for instruction in instructions:
         direction = instruction[0]
-        distance = int(instruction[1:])
+        distance  = int(instruction[1:])
 
-        full_cycle = (distance // 100)
-        if full_cycle > 0:
-            zero_hits += full_cycle
-
+        zero_hits += distance // 100
         remainder = distance % 100
-        old = position
 
         if direction == 'R':
-            if (old + remainder) > 99:
-                zero_hits = zero_hits + 1
-            position = (old + remainder) % 100
+            if (position + remainder) > 99:
+                zero_hits += 1
+            position = (position + remainder) % 100
 
         if direction == 'L':
-            if old != 0 and old <= remainder:
-                zero_hits = zero_hits + 1
-            position = (old - remainder) % 100
+            if position != 0 and position <= remainder:
+                zero_hits += 1
+            position = (position - remainder) % 100
 
     return zero_hits
 
