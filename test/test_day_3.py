@@ -8,11 +8,11 @@ def test_find_max_voltage():
     assert find_max_voltage("818181911112111") == "92"
 
 
-def test_find_max_voltage_n_combinations():
-    assert find_max_voltage_n_combinations("987654321111111") == "987654321111"
-    assert find_max_voltage_n_combinations("811111111111119") == "811111111119"
-    assert find_max_voltage_n_combinations("234234234234278") == "434234234278"
-    assert find_max_voltage_n_combinations("818181911112111") == "888911112111"
+def test_find_max_voltage_part_2():
+    assert find_max_voltage_part_2("987654321111111") == "987654321111"
+    assert find_max_voltage_part_2("811111111111119") == "811111111119"
+    assert find_max_voltage_part_2("234234234234278") == "434234234278"
+    assert find_max_voltage_part_2("818181911112111") == "888911112111"
 
 
 input = [
