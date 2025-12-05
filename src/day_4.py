@@ -10,18 +10,35 @@ def create_grid(input: list[str]) -> grid_type:
     }
 
 
-def roll_is_accessible(row: int, col: int, grid: grid_type):
-    count = 0
-    for coord in list(itertools.product([-1,0,1], repeat=2)):
-        if coord == (0,0):
-            continue
-        elif grid.get((row+coord[0], col+coord[1])) == "@":
-            count += 1
+def roll_is_accessible(row: int, col: int, grid: grid_type, max_obstacles: int = 3) -> bool:
+    """
+    Checks if a roll is accessible by counting obstacles ('@') in the 8 neighboring cells.
 
-        # exit early if possible
-        if count >= 4:
+    Returns False if the number of obstacles is greater than max_obstacles (default 3).
+    """
+    obstacle_count = 0
+
+    # 1. Use itertools.product and filter out the center (0, 0)
+    # The generator returns all 9 offset tuples: (-1, -1) to (1, 1)
+
+    # Generate the 8 valid offsets (neighbors) efficiently:
+    neighbor_offsets: list[tuple[int, int]] = list(itertools.product([-1, 0, 1], repeat=2))
+    neighbor_offsets.remove((0, 0))
+
+    for dr, dc in neighbor_offsets:
+
+        # Calculate the coordinates of the neighbor
+        neighbor_coord = (row + dr, col + dc)
+
+        # 2. Use grid.get() which returns None if the key is not found
+        if grid.get(neighbor_coord) == "@":
+            obstacle_count += 1
+
+        # 3. Exit early if the condition is met
+        if obstacle_count > max_obstacles:
             return False
 
+    # If the loop finishes without hitting the limit, the roll is accessible
     return True
 
 
