@@ -18,6 +18,7 @@ def roll_is_accessible(row: int, col: int, grid: grid_type):
         elif grid.get((row+coord[0], col+coord[1])) == "@":
             count += 1
 
+        # exit early if possible
         if count >= 4:
             return False
 
@@ -27,14 +28,12 @@ def roll_is_accessible(row: int, col: int, grid: grid_type):
 def part_1(input: list[str]) -> int:
     grid = create_grid(input)
 
-    # brute force solution
-    count = 0
-    for row in range(len(input)):
-        for col in range(len(input[0])):
-            if grid.get((row,col)) == "@" and roll_is_accessible(row, col, grid):
-                count += 1
-
-    return count
+    return sum(
+        1
+        for row in range(len(input))
+        for col in range(len(input[0]))
+        if grid.get((row, col)) == "@" and roll_is_accessible(row, col, grid)
+    )
 
 
 def part_2(input: list[str]):
