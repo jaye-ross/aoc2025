@@ -63,23 +63,40 @@ def accessible_rolls(grid: grid_type) -> list[coord]:
     ]
 
 
-def part_2(input: list[str]):
-    # initialize variables
-    grid = create_grid(input)
-    count = 0
+def part_2(input_lines: list[str]) -> int:
+    """
+    Simulates the process of finding and clearing accessible roll spots on a grid
+    until no more accessible spots can be found.
+
+    Args:
+        input_lines: The raw input data defining the grid structure.
+
+    Returns:
+        The total number of roll spots cleared from the grid.
+    """
+    # 1. Initialization
+    current_grid = create_grid(input_lines)
+    total_rolls_cleared = 0
 
     while True:
-        # get accessible rolls
-        acc = accessible_rolls(grid)
-        if len(acc) == 0:
-            break
-        else:
-            count += len(acc)
-            # remove accessible rolls
-            for roll in acc:
-                grid[roll] = "."
+        # Find all accessible rolls in the current grid state
+        accessible_coords = accessible_rolls(current_grid)
 
-    return count
+        # Check for termination condition
+        if not accessible_coords:
+            break
+
+        # 2. Update Count
+        rolls_to_clear = len(accessible_coords)
+        total_rolls_cleared += rolls_to_clear
+
+        # 3. Clear Rolls (Removal/Marking)
+        # Use an explicit loop for removal. The original logic assumes setting
+        # the coordinate value to "." effectively removes/clears the roll.
+        for coord in accessible_coords:
+            current_grid[coord] = "."
+
+    return total_rolls_cleared
 
 
 if __name__ == "__main__":
