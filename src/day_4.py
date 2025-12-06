@@ -1,6 +1,7 @@
 import itertools
 
-grid_type = dict[tuple[int, int], str]
+coord = tuple[int, int]
+grid_type = dict[coord, str]
 
 def create_grid(input: list[str]) -> grid_type:
     return {
@@ -10,13 +11,14 @@ def create_grid(input: list[str]) -> grid_type:
     }
 
 
-def roll_is_accessible(row: int, col: int, grid: grid_type, max_obstacles: int = 3) -> bool:
+def roll_is_accessible(coord: coord, grid: grid_type, max_obstacles: int = 3) -> bool:
     """
     Checks if a roll is accessible by counting obstacles ('@') in the 8 neighboring cells.
 
     Returns False if the number of obstacles is greater than max_obstacles (default 3).
     """
     obstacle_count = 0
+    row, col = coord
 
     # 1. Use itertools.product and filter out the center (0, 0)
     # The generator returns all 9 offset tuples: (-1, -1) to (1, 1)
@@ -49,12 +51,35 @@ def part_1(input: list[str]) -> int:
         1
         for row in range(len(input))
         for col in range(len(input[0]))
-        if grid.get((row, col)) == "@" and roll_is_accessible(row, col, grid)
+        if grid.get((row, col)) == "@" and roll_is_accessible((row, col), grid)
     )
 
 
+def accessible_rolls(grid: grid_type) -> list[coord]:
+    return [
+        coord
+        for coord in grid
+        if grid.get(coord) == "@" and roll_is_accessible(coord, grid)
+    ]
+
+
 def part_2(input: list[str]):
-    pass
+    # initialize variables
+    grid = create_grid(input)
+    count = 0
+
+    while True:
+        # get accessible rolls
+        acc = accessible_rolls(grid)
+        if len(acc) == 0:
+            break
+        else:
+            count += len(acc)
+            # remove accessible rolls
+            for roll in acc:
+                grid[roll] = "."
+
+    return count
 
 
 if __name__ == "__main__":

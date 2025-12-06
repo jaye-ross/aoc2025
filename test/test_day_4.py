@@ -18,7 +18,8 @@ def test_roll_is_accessible():
         "@@@",
         "..."
     ]
-    assert roll_is_accessible(1,1,create_grid(input)) == True
+    coord = (1, 1)
+    assert roll_is_accessible(coord,create_grid(input)) == True
 
     # accessible case
     input = [
@@ -26,7 +27,7 @@ def test_roll_is_accessible():
         "@@@",
         "..."
     ]
-    assert roll_is_accessible(1,1,create_grid(input)) == True
+    assert roll_is_accessible(coord,create_grid(input)) == True
 
     # inaccessible case
     input = [
@@ -34,7 +35,7 @@ def test_roll_is_accessible():
         "@@@",
         "@@@"
     ]
-    assert roll_is_accessible(1,1,create_grid(input)) == False
+    assert roll_is_accessible(coord,create_grid(input)) == False
 
     # inaccessible case
     input = [
@@ -42,7 +43,7 @@ def test_roll_is_accessible():
         "@@.",
         "@@@"
     ]
-    assert roll_is_accessible(1,1,create_grid(input)) == False
+    assert roll_is_accessible(coord,create_grid(input)) == False
 
 
 def test_part_1():
@@ -52,4 +53,6 @@ def test_part_1():
 
 
 def test_part_2():
-    pass
+    with open("data/day_4_test") as f:
+        input = f.read().splitlines()
+        assert part_2(input) == 43
