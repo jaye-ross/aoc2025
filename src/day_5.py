@@ -1,3 +1,12 @@
+from dataclasses import dataclass
+
+
+@dataclass
+class Range:
+    start: int
+    end: int
+
+
 def parse_input(input: list[str]):
     fresh_ids, available_ids = [], []
     add_to_fresh = True
@@ -5,7 +14,8 @@ def parse_input(input: list[str]):
         if item == "":
             add_to_fresh = False
         elif add_to_fresh:
-            fresh_ids.append(item)
+            start, end = item.split("-")
+            fresh_ids.append(Range(int(start), int(end)))
         else:
             available_ids.append(item)
 
@@ -15,17 +25,14 @@ def parse_input(input: list[str]):
 def part_1(input: list[str]):
     fresh_ids, available_ids = parse_input(input)
 
-    all_fresh_ids = set()
-    for id in fresh_ids:
-        start, end = id.split("-")
-        for i in range(int(start), int(end)+1):
-            all_fresh_ids.add(i)
+    count = 0
+    for aid in available_ids:
+        for fid in fresh_ids:
+            if fid.start <= int(aid) <= fid.end:
+                count += 1
+                break
 
-    return sum(
-        1
-        for item in available_ids
-        if int(item) in all_fresh_ids
-    )
+    return count
 
 
 def part_2():
