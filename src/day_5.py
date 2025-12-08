@@ -81,49 +81,60 @@ def part_1(input_lines: list[str]) -> int:
     )
 
 
-def range_iterate(ranges: list[Range]) -> list[Range]:
-    id_ranges = [ranges[0]]
-    for i, id in enumerate(ranges[1:]):
-        # iterate through the ranges in id_range and determine if this range overlaps
-        used = False
-        for idr in id_ranges:
-            #print(f"{id}, {idr}")
-            # cases where we do nothing
-            if idr.start <= id.start and id.end <= idr.end:
-                used = True
-                break
-            if idr.end < id.start:
-                continue
-            if id.end < idr.start:
-                continue
+def merge_ranges(ranges: list[Range]) -> list[Range]:
+    """
+    Merges a list of overlapping or contiguous Range objects into a minimal
+    set of non-overlapping ranges.
 
-            ## cases where we do something
-            # id is before range start
-            if id.start <= idr.start and id.end <= idr.end:
-                idr.start = id.start
-                used = True
-            # id is after range start
-            elif idr.start <= id.start and idr.end <= id.end:
-                idr.end = id.end
-                used = True
-            # id is both before start and after end
-            elif id.start <= idr.start and idr.end <= id.end:
-                idr.start = id.start
-                idr.end = id.end
-                used = True
-        if not used:
-            id_ranges.append(id)
+    Args:
+        ranges: A list of Range objects. It is assumed the list is already
+                sorted by the starting point (r.start).
 
-    return id_ranges
+    Returns:
+        A new list containing the merged Range objects.
+    """
+    if not ranges:
+        return []
+
+    # 1. Ensure Sorting (Crucial for O(N) merge efficiency)
+    ranges.sort(key=lambda r: r.start)
+
+    # 2. Initialize the result with the first range
+    merged_ranges: list[Range] = [ranges[0]]
+
+    # 3. Iterate through the rest of the sorted ranges
+    for current_range in ranges[1:]:
+
+        # Get the last range added to the merged list
+        last_merged_range = merged_ranges[-1]
+
+        # Check for Overlap or Contiguity:
+        # Overlap occurs if the current range starts *before* the last merged range ends.
+        # Contiguity is often included if the ranges just touch (e.g., [1,5] and [6,10]).
+        # If contiguity is needed, use: <= last_merged_range.end + 1
+
+        if current_range.start <= last_merged_range.end:
+            # Case A: Overlap exists. MERGE
+
+            # The new end of the merged range is the maximum of the two ends.
+            last_merged_range.end = max(last_merged_range.end, current_range.end)
+
+        else:
+            # Case B: No Overlap. ADD
+
+            # Add the current range as a new, distinct range.
+            merged_ranges.append(current_range)
+
+    return merged_ranges
 
 
 def part_2(input: list[str]) -> int:
     fresh_ids, _ = parse_input(input)
 
-    id_ranges = range_iterate(fresh_ids)
+    id_ranges = merge_ranges(fresh_ids)
     n = len(id_ranges)
     while True:
-        id_ranges = range_iterate(id_ranges)
+        id_ranges = merge_ranges(id_ranges)
         if len(id_ranges) == n:
             break
         n = len(id_ranges)
