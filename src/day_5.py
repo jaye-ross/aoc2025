@@ -58,17 +58,27 @@ def parse_input(input_lines: list[str]) -> tuple[list[Range], list[int]]:
     return fresh_ranges, available_integers
 
 
-def part_1(input: list[str]) -> int:
-    fresh_ids, available_ids = parse_input(input)
+def part_1(input_lines: list[str]) -> int:
+    """
+        Counts how many available IDs fall within at least one of the fresh ID ranges.
 
-    count = 0
-    for aid in available_ids:
-        for fid in fresh_ids:
-            if fid.start <= aid <= fid.end:
-                count += 1
-                break
+        Args:
+            input_lines: The raw input data to be parsed into ranges and IDs.
 
-    return count
+        Returns:
+            The total count of available IDs that fall within any fresh range.
+        """
+    # Assuming parse_classified_ids is the improved version of parse_input
+    fresh_ranges, available_ids = parse_input(input_lines)
+
+    # Use sum() over a generator expression for concise counting.
+    # The generator yields '1' if an available ID (aid) is found within any fresh_range (fid).
+    # The any() function stops checking ranges as soon as one match is found, replicating the original 'break'.
+    return sum(
+        1
+        for aid in available_ids
+        if any(fid.start <= aid <= fid.end for fid in fresh_ranges)
+    )
 
 
 def range_iterate(ranges: list[Range]) -> list[Range]:
