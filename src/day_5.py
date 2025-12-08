@@ -128,23 +128,34 @@ def merge_ranges(ranges: list[Range]) -> list[Range]:
     return merged_ranges
 
 
-def part_2(input: list[str]) -> int:
-    fresh_ids, _ = parse_input(input)
+def part_2(input_lines: list[str]) -> int:
+    """
+        Parses range data, merges all overlapping and contiguous ranges into a minimal set,
+        and calculates the total combined length of all merged ranges.
 
-    id_ranges = merge_ranges(fresh_ids)
-    n = len(id_ranges)
-    while True:
-        id_ranges = merge_ranges(id_ranges)
-        if len(id_ranges) == n:
-            break
-        n = len(id_ranges)
+        Args:
+            input_lines: The raw input data containing range strings.
 
-    count = 0
-    for id in id_ranges:
-        count += id.end - id.start + 1
+        Returns:
+            The total count of unique IDs covered by the merged ranges.
+        """
 
-    return count
+    # 1. Parse Input
+    # We only need the fresh ID ranges; the available IDs are ignored here (represented by '_').
+    fresh_ranges, _ = parse_input(input_lines)
 
+    # 2. Merge Ranges (The Crucial Step)
+    # The merge_ranges function (if correctly implemented, including sorting)
+    # should produce the final, minimal set of merged ranges in ONE PASS.
+    final_merged_ranges = merge_ranges(fresh_ranges)
+
+    # 3. Calculate Total Length
+    # Use a concise generator expression inside sum() for efficiency and readability.
+    return sum(
+        # The length of a range [start, end] is end - start + 1
+        r.end - r.start + 1
+        for r in final_merged_ranges
+    )
 
 
 if __name__ == "__main__":
