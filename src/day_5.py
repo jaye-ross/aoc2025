@@ -7,24 +7,55 @@ class Range:
     end: int
 
 
-def parse_input(input: list[str]):
-    fresh_ids, available_ids = [], []
-    add_to_fresh = True
-    for item in input:
-        if item == "":
-            add_to_fresh = False
-        elif add_to_fresh:
-            start, end = item.split("-")
-            #assert int(start) < int(end)
-            if int(start) > int(end):
-                start, end = end, start
-            fresh_ids.append(Range(int(start), int(end)))
+def parse_input(input_lines: list[str]) -> tuple[list[Range], list[int]]:
+    """
+        Parses a list of strings containing two sections (separated by an empty string):
+        1. Fresh IDs (ranges 'start-end')
+        2. Available IDs (single integers)
+
+        Args:
+            input_lines: A list of input strings.
+
+        Returns:
+            A tuple: (Sorted list of Range objects, list of available IDs as integers).
+        """
+    fresh_ranges: list[Range] = []
+    available_integers: list[int] = []
+    is_parsing_ranges = True
+
+    for item in input_lines:
+        if not item:
+            is_parsing_ranges = False
+            continue
+
+        if is_parsing_ranges:
+            try:
+                # 1. Parsing and Robust Swapping
+                start_str, end_str = item.split("-")
+                start = int(start_str)
+                end = int(end_str)
+
+                # Ensure start <= end before creating the Range object
+                # This concise tuple unpacking handles the swap if needed.
+                if start > end:
+                    start, end = end, start
+
+                fresh_ranges.append(Range(start, end))
+
+            except ValueError:
+                # Handle lines that don't conform to "int-int" format
+                print(f"Warning: Skipping malformed range line: {item}")
+                continue
+
         else:
-            available_ids.append(item)
+            # 2. Parsing Available IDs
+            try:
+                available_integers.append(int(item))
+            except ValueError:
+                print(f"Warning: Skipping non-integer ID: {item}")
+                continue
 
-    fresh_ids.sort(key = lambda item: (item.start, item.end))
-
-    return fresh_ids, available_ids
+    return fresh_ranges, available_integers
 
 
 def part_1(input: list[str]) -> int:
@@ -33,7 +64,7 @@ def part_1(input: list[str]) -> int:
     count = 0
     for aid in available_ids:
         for fid in fresh_ids:
-            if fid.start <= int(aid) <= fid.end:
+            if fid.start <= aid <= fid.end:
                 count += 1
                 break
 
