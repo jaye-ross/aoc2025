@@ -9,16 +9,16 @@ class Range:
 
 def parse_input(input_lines: list[str]) -> tuple[list[Range], list[int]]:
     """
-        Parses a list of strings containing two sections (separated by an empty string):
-        1. Fresh IDs (ranges 'start-end')
-        2. Available IDs (single integers)
+    Parses a list of strings containing two sections (separated by an empty string):
+    1. Fresh IDs (ranges 'start-end')
+    2. Available IDs (single integers)
 
-        Args:
-            input_lines: A list of input strings.
+    Args:
+        input_lines: A list of input strings.
 
-        Returns:
-            A tuple: (Sorted list of Range objects, list of available IDs as integers).
-        """
+    Returns:
+        A tuple: (Sorted list of Range objects, list of available IDs as integers).
+    """
     fresh_ranges: list[Range] = []
     available_integers: list[int] = []
     is_parsing_ranges = True
