@@ -25,32 +25,68 @@ def transform_values(values: list[str]) -> list[str]:
     return new_values
 
 
-def parse_input(input_lines: list[str]) -> list[str]:
-    n_cols = len(input_lines[0])
-    n_rows = len(input_lines)-1
-    # plan: iterate through columns
-    # if there is any number in the column, keep adding it to the list
-    nums = [""] * n_rows
-    output = defaultdict(list)
+def tokenize_by_vertical_whitespace(input_lines: list[str]) -> list[list[str]]:
+    """
+    Parses a grid of characters (input_lines) into tokens (strings) 
+    by accumulating characters vertically until a column consisting only 
+    of whitespace/empty characters is encountered.
 
-    for col in range(n_cols):
-        col_nums = [input_lines[row][col] for row in range(n_rows)]
-        all_are_empty_or_whitespace = all(not item.strip() for item in col_nums)
-        if not all_are_empty_or_whitespace:
-            for i, item in enumerate(col_nums):
-                nums[i] += item
+    Args:
+        input_lines: A list of strings representing the input grid. 
+                     The last line is assumed to be an operator line and is ignored 
+                     in the vertical accumulation process.
+
+    Returns:
+        A list of lists, where each inner list contains the tokens 
+        (e.g., numbers) found in the corresponding row.
+    """
+    if not input_lines:
+        return []
+
+    # Separate data rows from the implicit operator/last row
+    data_rows = input_lines[:-1]
+    n_rows = len(data_rows)
+    n_cols = len(data_rows[0])
+
+    # Initialize the current vertical accumulation for each row.
+    # We use a standard list since we know the size (n_rows).
+    current_tokens: list[str] = [""] * n_rows
+
+    # Initialize the final result structure (list of lists, one for each row)
+    final_output: list[list[str]] = [[] for _ in range(n_rows)]
+
+    # 1. Iterate through columns (0 to n_cols - 1)
+    for col_index in range(n_cols):
+
+        # 2. Extract the column slice (list of characters)
+        # Note: We only check the data rows (not the last line).
+        col_chars: list[str] = [data_rows[row_index][col_index] for row_index in range(n_rows)]
+
+        # Check if the column is a separator (all whitespace/empty)
+        is_separator = all(not char.strip() for char in col_chars)
+
+        if not is_separator:
+            # Case 1: Not a separator, accumulate characters
+            for row_index, char in enumerate(col_chars):
+                current_tokens[row_index] += char
+
         else:
-            for i, num in enumerate(nums):
-                output[i].append(num)
-            nums = [""] * n_rows
+            # Case 2: Separator encountered, "flush" the accumulated tokens
+            for row_index, token in enumerate(current_tokens):
+                # Only add non-empty tokens (handles initial empty strings)
+                if token:
+                    final_output[row_index].append(token)
 
-    for i, num in enumerate(nums):
-        output[i].append(num)
-        
-    return [
-        sublist 
-        for index, sublist in sorted(output.items())
-    ]
+            # Reset accumulation for the next token group
+            current_tokens = [""] * n_rows
+
+    # 3. Final Flush: Append any remaining accumulated tokens
+    for row_index, token in enumerate(current_tokens):
+        if token:
+            final_output[row_index].append(token)
+
+    # The final structure is already a list of lists, sorted by row index.
+    return final_output
 
 
 def part_1(input_lines: list[str], invert_math = False) -> int:
@@ -68,7 +104,7 @@ def part_1(input_lines: list[str], invert_math = False) -> int:
 
     # Assuming parse_input is the simplified version that returns List[List[str]]
     # Example: [['1', '2', '3'], ['4', '5', '6'], ['+', '*']]
-    tokenized_data = parse_input(input_lines) + [input_lines[-1].split()]
+    tokenized_data = tokenize_by_vertical_whitespace(input_lines) + [input_lines[-1].split()]
 
     if not tokenized_data:
         return 0
