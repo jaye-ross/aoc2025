@@ -4,11 +4,6 @@ from functools import reduce
 from typing import Callable
 
 
-
-def parse_input(input: list[str]) -> list[list[str]]:
-    return [line.split() for line in input]
-
-
 # Define the set of available operations for safe lookup
 OPERATION_MAP: dict[str, Callable[[int, int], int]] = {
     '+': operator.add,
@@ -30,7 +25,7 @@ def transform_values(values: list[str]) -> list[str]:
     return new_values
 
 
-def parse_input_part_2(input_lines: list[str]) -> list[str]:
+def parse_input(input_lines: list[str]) -> list[str]:
     n_cols = len(input_lines[0])
     n_rows = len(input_lines)-1
     # plan: iterate through columns
@@ -58,7 +53,6 @@ def parse_input_part_2(input_lines: list[str]) -> list[str]:
     ]
 
 
-
 def part_1(input_lines: list[str], invert_math = False) -> int:
     """
     Parses input data and calculates a total score by applying an operation
@@ -74,7 +68,7 @@ def part_1(input_lines: list[str], invert_math = False) -> int:
 
     # Assuming parse_input is the simplified version that returns List[List[str]]
     # Example: [['1', '2', '3'], ['4', '5', '6'], ['+', '*']]
-    tokenized_data = parse_input_part_2(input_lines) + [input_lines[-1].split()]
+    tokenized_data = parse_input(input_lines) + [input_lines[-1].split()]
 
     if not tokenized_data:
         return 0

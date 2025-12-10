@@ -15,7 +15,7 @@ def test_transform_values():
 def test_parse_input_part_2():
     with open("data/day_6_test") as f:
         input = f.read().splitlines()
-        assert parse_input_part_2(input) == [
+        assert parse_input(input) == [
             ["123","328"," 51","64 "],
             [" 45","64 ","387","23 "],
             ["  6","98 ","215","314"]
