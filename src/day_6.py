@@ -74,7 +74,7 @@ def part_1(input_lines: list[str], invert_math = False) -> int:
 
     # Assuming parse_input is the simplified version that returns List[List[str]]
     # Example: [['1', '2', '3'], ['4', '5', '6'], ['+', '*']]
-    tokenized_data = parse_input(input_lines)
+    tokenized_data = parse_input_part_2(input_lines) + [input_lines[-1].split()]
 
     if not tokenized_data:
         return 0
@@ -123,4 +123,4 @@ if __name__ == "__main__":
     with open("../data/day_6") as f:
         input = f.read().splitlines()
         print(f"Part 1: {part_1(input)}")
-        #print(f"Part 2: {part_2(input)}")
+        print(f"Part 2: {part_2(input)}")
