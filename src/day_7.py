@@ -1,4 +1,5 @@
 from typing import List, Tuple
+from functools import cache
 
 GridType = List[List[str]]
 
@@ -86,12 +87,35 @@ def part_1(input_lines: List[str]) -> int:
     return total_split_count
                 
 
-def part_2():
-    pass
+def part_2(input_lines: list[str]) -> int:
+    grid: GridType = [[char for char in row] for row in input_lines]
+    
+    @cache
+    def helper(position: tuple[int,int]):
+        n_rows = len(grid)
+        n_cols = len(grid[0])
+        
+        if position[0] == n_rows-1:
+            return 1
+        else:
+            row, col = position
+            total = 0
+            if grid[row+1][col] == "^":
+                if col-1 >= 0:
+                    total += helper((row+1,col-1))
+                if col+1 < n_cols:
+                    total += helper((row+1,col+1))
+            elif grid[row+1][col] == ".":
+                total += helper((row+1,col))
+        return total
+    
+    # find position of S
+    start_position = (0, grid[0].index("S"))
+    return helper(start_position)
 
 
 if __name__ == "__main__":
     with open("../data/day_7") as f:
         input = f.read().splitlines()
         print(f"Part 1: {part_1(input)}")
-        #print(f"Part 2: {part_2(input)}")
+        print(f"Part 2: {part_2(input)}")

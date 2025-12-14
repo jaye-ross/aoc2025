@@ -7,4 +7,5 @@ def test_part_1():
 
 
 def test_part_2():
-    pass
+    with open("data/day_7_test") as f:
+        assert part_2(f.read().splitlines()) == 40
