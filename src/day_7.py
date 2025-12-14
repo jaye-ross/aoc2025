@@ -2,6 +2,7 @@ from typing import List, Tuple
 from functools import cache
 
 GridType = List[List[str]]
+Coordinate = Tuple[int, int]
 
 
 def handle_split_propagation(grid: GridType, row_idx: int, col_idx: int) -> int:
@@ -85,33 +86,78 @@ def part_1(input_lines: List[str]) -> int:
                 total_split_count += split_occurred
 
     return total_split_count
-                
 
-def part_2(input_lines: list[str]) -> int:
+
+def part_2(input_lines: List[str]) -> int:
+    """
+    Calculates the total number of unique valid paths from 'S' to the bottom row 
+    of the grid using recursion with memoization.
+
+    Args:
+        input_lines: The initial grid configuration as a list of strings.
+
+    Returns:
+        The total count of unique paths reaching the last row.
+    """
+
+    # 1. Initialization and Grid Setup
     grid: GridType = [[char for char in row] for row in input_lines]
-    
+    n_rows = len(grid)
+    n_cols = len(grid[0])
+
+    # Input validation
+    if n_rows <= 1:
+        return 0
+
+    # Find the starting position 'S'
+    try:
+        start_col = grid[0].index("S")
+    except ValueError:
+        raise ValueError("Starting point 'S' not found in the first row.")
+
+    start_position: Coordinate = (0, start_col)
+
+    # 2. Recursive Helper with Memoization
     @cache
-    def helper(position: tuple[int,int]):
-        n_rows = len(grid)
-        n_cols = len(grid[0])
-        
-        if position[0] == n_rows-1:
+    def find_paths_from(position: Coordinate) -> int:
+        """
+        Recursively finds the number of paths from the current position (row, col)
+        to the final row, memoizing the results.
+        """
+        row, col = position
+
+        # Base Case: Reached the last row
+        if row == n_rows - 1:
             return 1
-        else:
-            row, col = position
-            total = 0
-            if grid[row+1][col] == "^":
-                if col-1 >= 0:
-                    total += helper((row+1,col-1))
-                if col+1 < n_cols:
-                    total += helper((row+1,col+1))
-            elif grid[row+1][col] == ".":
-                total += helper((row+1,col))
-        return total
-    
-    # find position of S
-    start_position = (0, grid[0].index("S"))
-    return helper(start_position)
+
+        # Calculate the next row index
+        next_row = row + 1
+
+        # Determine the character in the cell directly below
+        char_below = grid[next_row][col]
+        total_paths = 0
+
+        if char_below == "^":
+            # Split Case: The path branches to the next row, left and right
+
+            # Branch Left (col - 1)
+            left_col = col - 1
+            if left_col >= 0:
+                total_paths += find_paths_from((next_row, left_col))
+
+            # Branch Right (col + 1)
+            right_col = col + 1
+            if right_col < n_cols:
+                total_paths += find_paths_from((next_row, right_col))
+
+        elif char_below == ".":
+            # Straight Case: Path continues straight down
+            total_paths += find_paths_from((next_row, col))
+
+        return total_paths
+
+    # 3. Execution
+    return find_paths_from(start_position)
 
 
 if __name__ == "__main__":
