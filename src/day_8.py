@@ -1,74 +1,149 @@
 import math
-import operator
-from dataclasses import dataclass
+from collections import defaultdict
+from typing import List, Tuple, Dict, Set
+from dataclasses import dataclass, field
+from functools import reduce
 
+
+# --- Data Structures ---
 
 @dataclass(frozen=True)
 class Coordinate:
+    """Represents a 3D point. Frozen=True makes it hashable for use in sets/dicts."""
     x: int
     y: int
     z: int
 
 
-@dataclass
+@dataclass(frozen=True, order=True)
 class Pair:
-    a: Coordinate
-    b: Coordinate
-    dist: int
+    """Represents a connection between two coordinates with a distance."""
+    # Using field(compare=False) ensures sorting/comparison only uses 'dist'
+    dist: float = field(compare=True)
+    a: Coordinate = field(compare=False)
+    b: Coordinate = field(compare=False)
 
 
-def distance(a, b):
+# --- Core Algorithm Helper (Union-Find / Disjoint Set Union) ---
+
+class UnionFind:
+    """
+    Efficiently manages disjoint sets (circuits/clusters).
+    Keys are Coordinates, values are their parent Coordinate.
+    """
+
+    def __init__(self, elements: List[Coordinate]):
+        # Parent map: maps child -> parent
+        self.parent: Dict[Coordinate, Coordinate] = {e: e for e in elements}
+        # Rank map: helps keep the tree flat (for efficiency)
+        self.rank: Dict[Coordinate, int] = {e: 0 for e in elements}
+
+    def find(self, i: Coordinate) -> Coordinate:
+        """Finds the representative (root) of the set containing i (with path compression)."""
+        if self.parent[i] == i:
+            return i
+        # Path compression: make every node point directly to the root
+        self.parent[i] = self.find(self.parent[i])
+        return self.parent[i]
+
+    def union(self, i: Coordinate, j: Coordinate) -> bool:
+        """
+        Unites the sets containing i and j (using union by rank).
+        Returns True if a merge occurred (they were in different sets), False otherwise.
+        """
+        root_i = self.find(i)
+        root_j = self.find(j)
+
+        if root_i != root_j:
+            # Union by rank: Attach the smaller rank tree to the larger rank tree
+            if self.rank[root_i] < self.rank[root_j]:
+                self.parent[root_i] = root_j
+            elif self.rank[root_i] > self.rank[root_j]:
+                self.parent[root_j] = root_i
+            else:
+                self.parent[root_j] = root_i
+                self.rank[root_i] += 1
+            return True
+        return False
+
+
+# --- Main Logic ---
+
+def distance(a: Coordinate, b: Coordinate) -> float:
+    """Calculates the Euclidean distance in 3D space."""
     return math.sqrt(
-        (a.x-b.x)**2 +
-        (a.y-b.y)**2 +
-        (a.z-b.z)**2
+        (a.x - b.x) ** 2 +
+        (a.y - b.y) ** 2 +
+        (a.z - b.z) ** 2
     )
 
-def part_1(input_lines: list[str], reps=10):
-    # step 0: replace input_lines with Coordinates
-    input_lines = [
-        Coordinate(*[int(item) for item in line.split(",")]) 
+
+def calculate_cluster_product(input_lines: List[str], max_pairs: int) -> int:
+    """
+    Finds the product of the sizes of the three largest clusters formed
+    by connecting the 'max_pairs' closest Coordinates.
+    """
+
+    # 0. Parse input lines into Coordinate objects
+    coordinates: List[Coordinate] = [
+        Coordinate(*map(int, line.split(",")))
         for line in input_lines
     ]
-    
-    # step 1: create ordered list of pairings
-    pairs = []
-    for i, a in enumerate(input_lines[:len(input_lines)-1]):
-        for b in input_lines[i+1:]:
-            pairs.append(Pair(a, b, distance(a, b)))
-    pairs.sort(key = lambda item: item.dist)
 
-    # step 2: for number of reps, connect circuits
-    circuits = []
-    for i in range(reps):
-        pair = pairs[i]
-        if i == 0:
-            circuits.append(set([pair.a, pair.b]))
-        else:
-            # find which circuit each pair is in
-            a_circuit, b_circuit = None, None
-            for j, circuit in enumerate(circuits):
-                if pair.a in circuit:
-                    a_circuit = j
-                if pair.b in circuit:
-                    b_circuit = j
-                if a_circuit is not None and b_circuit is not None:
-                    break
-            
-            if a_circuit is None and b_circuit is None:
-                circuits.append((set([pair.a, pair.b])))
-            elif a_circuit is not None and b_circuit is None:
-                circuits[a_circuit].add(pair.b)
-            elif a_circuit is None and b_circuit is not None:
-                circuits[b_circuit].add(pair.a)
-            elif a_circuit is not None and b_circuit is not None and (a_circuit != b_circuit):
-                circuits[a_circuit] = circuits[a_circuit] | circuits[b_circuit]
-                del circuits[b_circuit]
+    # 1. Create and sort all possible pairings by distance
+    all_pairs: List[Pair] = []
+    for i, a in enumerate(coordinates):
+        for b in coordinates[i + 1:]:
+            all_pairs.append(Pair(distance(a, b), a, b))
 
-    # step 3: multiple size of largest three circuits
-    circuits.sort(key = lambda item: len(item), reverse=True)
-    print(circuits)
-    return math.prod(map(len, circuits[0:3]))
+    # Pairs are sorted automatically by the 'dist' field due to @dataclass(order=True)
+    all_pairs.sort()
+
+    # 2. Use Union-Find to efficiently connect circuits
+    uf = UnionFind(coordinates)
+
+    # Iterate through the first 'max_pairs' closest pairings, regardless of merge status
+    # This directly mirrors the original code's loop: for i in range(reps): pair = pairs[i]
+    for i in range(min(max_pairs, len(all_pairs))):  # Use min for safety
+        pair = all_pairs[i]
+
+        # Attempt to merge the sets containing pair.a and pair.b
+        # uf.union() will only return True and perform a merge if they are not already connected.
+        uf.union(pair.a, pair.b)
+        # We don't need to track merges_performed here, we just need to process N pairs.
+
+    # 3. Determine cluster sizes
+
+    # Map each element to its set representative (root)
+    # The keys in `clusters` will be the set representatives
+    clusters: Dict[Coordinate, List[Coordinate]] = defaultdict(list)
+
+    # Group coordinates by their root representative
+    for coord in coordinates:
+        root = uf.find(coord)
+        clusters[root].append(coord)
+
+    # Get the sizes of all resulting clusters
+    cluster_sizes = [len(members) for members in clusters.values()]
+
+    # 4. Final calculation
+    # Sort the sizes in descending order and take the top 3
+    cluster_sizes.sort(reverse=True)
+
+    # Take the product of the largest three cluster sizes
+    top_three_sizes = cluster_sizes[:3]
+
+    # Handle case where there are fewer than 3 clusters
+    # Use 1 for any missing size to ensure math.prod works correctly
+    if len(top_three_sizes) < 3:
+        top_three_sizes += [1] * (3 - len(top_three_sizes))
+
+    return math.prod(top_three_sizes)
+
+
+def part_1(input_lines: list[str], reps=10):
+    return calculate_cluster_product(input_lines, reps)
+
 
 def part_2(input_lines: list[str]):
     pass
