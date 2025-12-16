@@ -28,8 +28,8 @@ class Pair:
 
 class UnionFind:
     """
-    Efficiently manages disjoint sets (circuits/clusters).
-    Keys are Coordinates, values are their parent Coordinate.
+    Manages disjoint sets (clusters) with size tracking.
+    Uses path compression and union by rank for near-constant time operations.
     """
 
     def __init__(self, elements: List[Coordinate]):
@@ -37,6 +37,8 @@ class UnionFind:
         self.parent: Dict[Coordinate, Coordinate] = {e: e for e in elements}
         # Rank map: helps keep the tree flat (for efficiency)
         self.rank: Dict[Coordinate, int] = {e: 0 for e in elements}
+        # Size map: tracks the size of the set ONLY at the root/representative node
+        self.size: Dict[Coordinate, int] = {e: 1 for e in elements}
 
     def find(self, i: Coordinate) -> Coordinate:
         """Finds the representative (root) of the set containing i (with path compression)."""
@@ -48,23 +50,45 @@ class UnionFind:
 
     def union(self, i: Coordinate, j: Coordinate) -> bool:
         """
-        Unites the sets containing i and j (using union by rank).
-        Returns True if a merge occurred (they were in different sets), False otherwise.
+        Unites the sets containing i and j (using union by rank and size aggregation).
+        Returns True if a merge occurred, False otherwise.
         """
         root_i = self.find(i)
         root_j = self.find(j)
 
         if root_i != root_j:
+            # A merge is necessary.
+
             # Union by rank: Attach the smaller rank tree to the larger rank tree
             if self.rank[root_i] < self.rank[root_j]:
+                # Attach root_i tree to root_j
                 self.parent[root_i] = root_j
+                # Aggregate sizes: Add the size of the merged tree (root_i) to the new root (root_j)
+                self.size[root_j] += self.size[root_i]
+
             elif self.rank[root_i] > self.rank[root_j]:
+                # Attach root_j tree to root_i
                 self.parent[root_j] = root_i
+                # Aggregate sizes: Add the size of the merged tree (root_j) to the new root (root_i)
+                self.size[root_i] += self.size[root_j]
+
             else:
+                # Ranks are equal, attach root_j to root_i and increment root_i's rank
                 self.parent[root_j] = root_i
                 self.rank[root_i] += 1
+                # Aggregate sizes: Add the size of the merged tree (root_j) to the new root (root_i)
+                self.size[root_i] += self.size[root_j]
+
+            # In all cases, the size of the old root (root_i or root_j) is no longer relevant 
+            # and should not be relied upon.
             return True
         return False
+
+    def get_cluster_size(self, i: Coordinate) -> int:
+        """Returns the size of the cluster containing element i."""
+        # Find the root of the cluster and look up its size
+        root = self.find(i)
+        return self.size[root]
 
 
 # --- Main Logic ---
@@ -78,7 +102,7 @@ def distance(a: Coordinate, b: Coordinate) -> float:
     )
 
 
-def calculate_cluster_product(input_lines: List[str], max_pairs: int) -> int:
+def calculate_cluster_product(input_lines: List[str], max_pairs: int, go_until_one_cluster: bool = False) -> int:
     """
     Finds the product of the sizes of the three largest clusters formed
     by connecting the 'max_pairs' closest Coordinates.
@@ -101,6 +125,9 @@ def calculate_cluster_product(input_lines: List[str], max_pairs: int) -> int:
 
     # 2. Use Union-Find to efficiently connect circuits
     uf = UnionFind(coordinates)
+    
+    if go_until_one_cluster:
+        max_pairs = len(all_pairs)
 
     # Iterate through the first 'max_pairs' closest pairings, regardless of merge status
     # This directly mirrors the original code's loop: for i in range(reps): pair = pairs[i]
@@ -110,7 +137,10 @@ def calculate_cluster_product(input_lines: List[str], max_pairs: int) -> int:
         # Attempt to merge the sets containing pair.a and pair.b
         # uf.union() will only return True and perform a merge if they are not already connected.
         uf.union(pair.a, pair.b)
-        # We don't need to track merges_performed here, we just need to process N pairs.
+        
+        if go_until_one_cluster and uf.get_cluster_size(pair.a) == len(input_lines):
+            return pair.a.x * pair.b.x
+        
 
     # 3. Determine cluster sizes
 
@@ -141,16 +171,16 @@ def calculate_cluster_product(input_lines: List[str], max_pairs: int) -> int:
     return math.prod(top_three_sizes)
 
 
-def part_1(input_lines: list[str], reps=10):
-    return calculate_cluster_product(input_lines, reps)
+def part_1(input_lines: list[str], max_pairs=10):
+    return calculate_cluster_product(input_lines, max_pairs)
 
 
 def part_2(input_lines: list[str]):
-    pass
+    return calculate_cluster_product(input_lines, None, True)
 
 
 if __name__ == "__main__":
     with open("../data/day_8") as f:
         input = f.read().splitlines()
         print(f"Part 1: {part_1(input,1000)}")
-        #print(f"Part 2: {part_2(input)}")
+        print(f"Part 2: {part_2(input)}")
