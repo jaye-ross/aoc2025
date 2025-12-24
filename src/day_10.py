@@ -11,10 +11,14 @@ def tokenize_line(line: str):
     tuples_raw = re.findall(r'\((.*?)\)', line)
     processed_tuples = [tuple(map(int, t.split(','))) for t in tuples_raw]
     
-    return (processed_brackets, processed_tuples)
+    # 3. Parse target values
+    target_match = re.search(r'\{(.*?)\}', line)
+    targets = [int(x) for x in target_match.group(1).split(',')]
+    
+    return (processed_brackets, processed_tuples, targets)
 
 
-def minimum_set_cover(target, buttons):
+def minimum_set_cover(target, buttons, empty = None):
     # Map target symbols to binary: # = 1 (on), . = 0 (off)
     target_vals = [1 if val == "#" else 0 for val in target]
 
@@ -57,12 +61,43 @@ def part_1(input_lines: list[str]):
     )
 
 
+### Part 2
+
+def solve_cumulative_sum(bracket, buttons, targets):
+    # 1. Initialize PuLP
+    prob = pulp.LpProblem("Minimize_Total_Presses", pulp.LpMinimize)
+
+    # 2. Decision Variables: How many times to press each button (Integer >= 0)
+    btn_vars = pulp.LpVariable.dicts("Btn", range(len(buttons)), lowBound=0, cat=pulp.LpInteger)
+
+    # 3. Objective: Minimize the total number of presses
+    prob += pulp.lpSum([btn_vars[i] for i in range(len(buttons))])
+
+    # 4. Constraints: Sum of hits for each index must match the target value
+    for idx, target_val in enumerate(targets):
+        # Sum of (Number of times button i is pressed) for all buttons containing this index
+        relevant_sum = pulp.lpSum([btn_vars[i] for i, b_tuple in enumerate(buttons) if idx in b_tuple])
+        prob += relevant_sum == target_val
+
+    # 5. Solve
+    prob.solve(pulp.PULP_CBC_CMD(msg=0))
+
+    if pulp.LpStatus[prob.status] == 'Optimal':
+        return int(pulp.value(prob.objective))
+    else:
+        print("No solution possible to reach these exact sums.")
+        return 0
+        
+
 def part_2(input_lines: list[str]):
-    pass
+    return sum(
+        solve_cumulative_sum(*tokenize_line(line))
+        for line in input_lines
+    )
 
 
 if __name__ == "__main__":
     with open("../data/day_10") as f:
         input = f.read().splitlines()
         print(f"Part 1: {part_1(input)}")
-        #print(f"Part 2: {part_2(input)}")
+        print(f"Part 2: {part_2(input)}")
