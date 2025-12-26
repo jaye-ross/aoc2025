@@ -38,8 +38,6 @@ def part_2(input_lines: list[str]):
     def helper(root, has_fft, has_dac):
         if root == "out" and has_fft and has_dac:
             return 1
-        elif root == "out":
-            return 0
         else:
             return sum(
                 helper(neighbor, has_fft or (root == "fft"), has_dac or (root == "dac"))
