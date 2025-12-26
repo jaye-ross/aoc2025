@@ -6,6 +6,6 @@ def test_part_1():
         assert part_1(f.read().splitlines()) == 5
 
 
-#def test_part_2():
-#    with open("data/day_11_test") as f:
-#        assert part_2(f.read().splitlines()) == 21
+def test_part_2():
+    with open("data/day_11_test_2") as f:
+        assert part_2(f.read().splitlines()) == 2
