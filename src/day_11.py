@@ -14,23 +14,21 @@ def map_inputs(input_lines):
         mappings[key].update(values)
     
     return mappings
-    
 
 
 def part_1(input_lines: list[str]):
     data = map_inputs(input_lines)
     
-    def helper(root, seen):
+    def helper(root):
         if root == "out":
             return 1
         else:
             return sum(
-                helper(neighbor, {*seen, neighbor})
+                helper(neighbor)
                 for neighbor in data[root]
-                if neighbor not in seen
             )
 
-    return helper("you", set())
+    return helper("you")
 
 
 def part_2(input_lines: list[str]):
