@@ -37,19 +37,18 @@ def part_2(input_lines: list[str]):
     data = map_inputs(input_lines)
 
     @cache
-    def helper(root, seen, has_fft, has_dac):
+    def helper(root, has_fft, has_dac):
         if root == "out" and has_fft and has_dac:
             return 1
         elif root == "out":
             return 0
         else:
             return sum(
-                helper(neighbor, (*seen, neighbor), has_fft or (root == "fft"), has_dac or (root == "dac"))
+                helper(neighbor, has_fft or (root == "fft"), has_dac or (root == "dac"))
                 for neighbor in data[root]
-                if neighbor not in seen
             )
 
-    return helper("svr", tuple(), False, False)
+    return helper("svr", False, False)
 
 
 if __name__ == "__main__":
